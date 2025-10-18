@@ -10,7 +10,7 @@ interface UseWalletResult {
   clearWallet: () => void;
 }
 
-const RPC_STORAGE_KEY = "_open_trade_rpc_urls";
+const RPC_STORAGE_KEY = "_flashorder_rpc_urls";
 
 // Load RPC URLs from localStorage
 function loadRpcUrls(): Record<string, string> {

@@ -122,10 +122,15 @@ export default function Home() {
       {/* Header */}
       <header className="glass-effect border-b border-[var(--border-color)] sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <span className="text-2xl">⚡</span>
-            Quick Trade
-          </h1>
+          <div className="flex items-center justify-between">
+            <h1 className="text-xl font-bold text-white flex items-center gap-2">
+              <span className="text-2xl">⚡</span>
+              FlashOrder
+              <span className="text-xs font-normal text-[var(--text-tertiary)] ml-2">
+                flashorder.fun
+              </span>
+            </h1>
+          </div>
         </div>
       </header>
 
@@ -195,10 +200,20 @@ export default function Home() {
 
       {/* Footer */}
       <footer className={`border-t border-[var(--border-color)] ${items.length === 0 ? 'fixed bottom-0 left-0 right-0' : 'mt-8'}`}>
-        <div className="max-w-7xl mx-auto px-4 py-2">
-          <p className="text-center text-xs text-[var(--text-tertiary)]">
-            Educational purposes only
-          </p>
+        <div className="max-w-7xl mx-auto px-4 py-3">
+          <div className="flex items-center justify-between text-xs text-[var(--text-tertiary)]">
+            <p>© 2025 FlashOrder. All rights reserved.</p>
+            <p>
+              <a 
+                href="https://flashorder.fun" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="hover:text-[var(--accent-primary)] transition-colors"
+              >
+                flashorder.fun
+              </a>
+            </p>
+          </div>
         </div>
       </footer>
     </div>
