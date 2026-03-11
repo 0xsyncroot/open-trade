@@ -1,0 +1,574 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "open-trade-overview",
+    "title": "Open Trade - Trading Overview",
+    "tags": ["open-trade", "trading"],
+    "timezone": "browser",
+    "refresh": "5s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "templating": {
+      "list": [
+        {
+          "name": "symbol",
+          "type": "custom",
+          "current": { "text": "BTCUSDT", "value": "BTCUSDT" },
+          "options": [
+            { "text": "BTCUSDT", "value": "BTCUSDT" },
+            { "text": "ETHUSDT", "value": "ETHUSDT" },
+            { "text": "BNBUSDT", "value": "BNBUSDT" },
+            { "text": "SOLUSDT", "value": "SOLUSDT" }
+          ],
+          "query": "BTCUSDT,ETHUSDT,BNBUSDT,SOLUSDT",
+          "includeAll": true,
+          "multi": true
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Orders per Minute",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "rate(trading_orders_total[1m]) * 60",
+            "legendFormat": "{{side}} - {{symbol}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ops",
+            "color": { "mode": "palette-classic" },
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 10,
+              "drawStyle": "line",
+              "pointSize": 5
+            }
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Realized P&L",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "trading_realized_pnl_total",
+            "legendFormat": "{{symbol}}"
+          },
+          {
+            "expr": "sum(trading_realized_pnl_total)",
+            "legendFormat": "Total P&L"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "currencyUSD",
+            "color": { "mode": "palette-classic" },
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 15,
+              "drawStyle": "line",
+              "gradientMode": "scheme"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "red", "value": null },
+                { "color": "green", "value": 0 }
+              ]
+            },
+            "color": { "mode": "continuous-GrYlRd" }
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "Win Rate",
+        "type": "gauge",
+        "gridPos": { "h": 8, "w": 4, "x": 16, "y": 0 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "trading_winning_trades_total / (trading_winning_trades_total + trading_losing_trades_total) * 100",
+            "legendFormat": "Win Rate"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "red", "value": null },
+                { "color": "orange", "value": 40 },
+                { "color": "yellow", "value": 50 },
+                { "color": "green", "value": 60 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Open Positions",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "trading_open_positions",
+            "legendFormat": "Positions"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null },
+                { "color": "yellow", "value": 7 },
+                { "color": "red", "value": 10 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "Open Orders",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 20, "y": 4 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "trading_open_orders",
+            "legendFormat": "Orders"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null },
+                { "color": "yellow", "value": 7 },
+                { "color": "red", "value": 10 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 10,
+        "title": "--- System Health ---",
+        "type": "row",
+        "gridPos": { "h": 1, "w": 24, "x": 0, "y": 8 },
+        "collapsed": false
+      },
+      {
+        "id": 11,
+        "title": "Order Execution Latency (P50 / P95 / P99)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 9 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(order_execution_duration_seconds_bucket[5m]))",
+            "legendFormat": "P50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(order_execution_duration_seconds_bucket[5m]))",
+            "legendFormat": "P95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(order_execution_duration_seconds_bucket[5m]))",
+            "legendFormat": "P99"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 10,
+              "drawStyle": "line"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null },
+                { "color": "yellow", "value": 0.5 },
+                { "color": "red", "value": 1.0 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 12,
+        "title": "CPU Usage",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 8, "y": 9 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+            "legendFormat": "CPU %"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 20,
+              "drawStyle": "line",
+              "gradientMode": "scheme"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null },
+                { "color": "yellow", "value": 60 },
+                { "color": "red", "value": 80 }
+              ]
+            },
+            "color": { "mode": "continuous-GrYlRd" }
+          }
+        }
+      },
+      {
+        "id": 13,
+        "title": "Memory Usage",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 16, "y": 9 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100",
+            "legendFormat": "Memory %"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 20,
+              "drawStyle": "line",
+              "gradientMode": "scheme"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null },
+                { "color": "yellow", "value": 70 },
+                { "color": "red", "value": 85 }
+              ]
+            },
+            "color": { "mode": "continuous-GrYlRd" }
+          }
+        }
+      },
+      {
+        "id": 14,
+        "title": "Service Health",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 24, "x": 0, "y": 17 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "up{job=\"trading-engine\"}",
+            "legendFormat": "Trading Engine"
+          },
+          {
+            "expr": "up{job=\"data-pipeline\"}",
+            "legendFormat": "Data Pipeline"
+          },
+          {
+            "expr": "up{job=\"node-exporter\"}",
+            "legendFormat": "Node Exporter"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" } } },
+              { "type": "value", "options": { "1": { "text": "UP", "color": "green" } } }
+            ]
+          }
+        },
+        "options": {
+          "colorMode": "background",
+          "graphMode": "none",
+          "textMode": "value"
+        }
+      },
+      {
+        "id": 20,
+        "title": "--- OpenSearch Metrics ---",
+        "type": "row",
+        "gridPos": { "h": 1, "w": 24, "x": 0, "y": 21 },
+        "collapsed": false
+      },
+      {
+        "id": 21,
+        "title": "OpenSearch Indexing Rate",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 22 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "rate(opensearch_indices_indexing_index_total[5m])",
+            "legendFormat": "{{node}} docs/s"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ops",
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 15,
+              "drawStyle": "bars",
+              "barAlignment": 0
+            }
+          }
+        }
+      },
+      {
+        "id": 22,
+        "title": "OpenSearch Query Latency",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 8, "y": 22 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "rate(opensearch_indices_search_query_time_seconds[5m]) / rate(opensearch_indices_search_query_total[5m])",
+            "legendFormat": "{{node}} avg latency"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 10,
+              "drawStyle": "line"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null },
+                { "color": "yellow", "value": 0.1 },
+                { "color": "red", "value": 0.5 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 23,
+        "title": "OpenSearch Cluster Health",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 16, "y": 22 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "opensearch_cluster_status{color=\"green\"}",
+            "legendFormat": "Green"
+          },
+          {
+            "expr": "opensearch_cluster_status{color=\"yellow\"}",
+            "legendFormat": "Yellow"
+          },
+          {
+            "expr": "opensearch_cluster_status{color=\"red\"}",
+            "legendFormat": "Red"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              { "type": "value", "options": { "0": { "text": "NO" } } },
+              { "type": "value", "options": { "1": { "text": "YES" } } }
+            ],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null }
+              ]
+            }
+          }
+        },
+        "options": {
+          "colorMode": "background",
+          "textMode": "value"
+        }
+      },
+      {
+        "id": 24,
+        "title": "OpenSearch Active Shards",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 20, "y": 22 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "opensearch_cluster_shards_active",
+            "legendFormat": "Active Shards"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 25,
+        "title": "OpenSearch JVM Heap Usage",
+        "type": "timeseries",
+        "gridPos": { "h": 4, "w": 8, "x": 16, "y": 26 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "opensearch_jvm_mem_heap_used_percent",
+            "legendFormat": "{{node}} heap %"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 15,
+              "drawStyle": "line"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null },
+                { "color": "yellow", "value": 70 },
+                { "color": "red", "value": 85 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 30,
+        "title": "--- Data Pipeline ---",
+        "type": "row",
+        "gridPos": { "h": 1, "w": 24, "x": 0, "y": 30 },
+        "collapsed": false
+      },
+      {
+        "id": 31,
+        "title": "Market Data Ingestion Rate",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 31 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "rate(data_pipeline_messages_received_total[1m])",
+            "legendFormat": "{{stream}} msgs/s"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ops",
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 15,
+              "drawStyle": "line"
+            }
+          }
+        }
+      },
+      {
+        "id": 32,
+        "title": "Data Ingestion Lag",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 8, "y": 31 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "data_ingestion_lag_seconds",
+            "legendFormat": "Lag"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "custom": {
+              "lineWidth": 2,
+              "fillOpacity": 10,
+              "drawStyle": "line"
+            },
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "color": "green", "value": null },
+                { "color": "yellow", "value": 10 },
+                { "color": "red", "value": 30 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 33,
+        "title": "WebSocket Connection Status",
+        "type": "stat",
+        "gridPos": { "h": 8, "w": 8, "x": 16, "y": 31 },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "targets": [
+          {
+            "expr": "data_pipeline_websocket_connected",
+            "legendFormat": "{{exchange}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              { "type": "value", "options": { "0": { "text": "DISCONNECTED", "color": "red" } } },
+              { "type": "value", "options": { "1": { "text": "CONNECTED", "color": "green" } } }
+            ]
+          }
+        },
+        "options": {
+          "colorMode": "background",
+          "textMode": "value"
+        }
+      }
+    ],
+    "schemaVersion": 39,
+    "version": 1
+  },
+  "overwrite": true
+}

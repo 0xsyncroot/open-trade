@@ -1,0 +1,48 @@
+version: "3.9"
+
+# Test environment for CI integration tests
+# Usage: docker compose -f docker/docker-compose.test.yml up -d
+
+services:
+  opensearch-test:
+    image: opensearchproject/opensearch:2.17.0
+    container_name: ot-opensearch-test
+    environment:
+      - cluster.name=ot-test-cluster
+      - node.name=opensearch-test
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - OPENSEARCH_JAVA_OPTS=-Xms256m -Xmx256m
+    ports:
+      - "9200:9200"
+    networks:
+      - ot-test-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    tmpfs:
+      - /usr/share/opensearch/data
+
+  redis-test:
+    image: redis:7-alpine
+    container_name: ot-redis-test
+    command: redis-server --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    networks:
+      - ot-test-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    tmpfs:
+      - /data
+
+networks:
+  ot-test-network:
+    driver: bridge
+    name: ot-test-network

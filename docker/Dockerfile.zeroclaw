@@ -1,0 +1,63 @@
+# ZeroClaw + Open Trade CLI — unified container for Docker deployment.
+#
+# Extends the official ZeroClaw image with Python 3.11 and the trading engine CLI,
+# so shell-based SKILL.toml tools work inside Docker.
+
+FROM zeroclaw:dev AS base
+
+USER root
+
+# Install Python 3.11, pip, Node.js (for agent-browser)
+RUN apt-get update && apt-get install -y \
+    python3 \
+    python3-pip \
+    python3-venv \
+    nodejs \
+    npm \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install agent-browser (Vercel's headless browser CLI for AI agents)
+# This enables the ZeroClaw browser tool for JS-heavy sites (X.com, etc.)
+RUN npm install -g agent-browser && \
+    npx playwright install --with-deps chromium
+
+# Install trading engine CLI dependencies
+WORKDIR /opt/open-trade
+COPY trading_engine/ trading_engine/
+COPY config/ config/
+COPY pyproject.toml ./
+
+RUN pip3 install --break-system-packages --no-cache-dir -e . 2>/dev/null || \
+    pip3 install --break-system-packages --no-cache-dir \
+    ccxt pydantic pydantic-settings structlog orjson python-jose httpx
+
+# Copy skill files
+COPY zeroclaw/SKILL.md /zeroclaw-data/workspace/skills/open-trade/SKILL.md
+
+# Copy workspace identity and bootstrap files
+COPY zeroclaw/IDENTITY.md /zeroclaw-data/workspace/IDENTITY.md
+COPY zeroclaw/BOOTSTRAP.md /zeroclaw-data/workspace/BOOTSTRAP.md
+
+# Generate Docker-patched SKILL.toml:
+# - Remove "cd ... &&" shell chaining (blocked by ZeroClaw security)
+# - Set working_dir to /opt/open-trade (PYTHONPATH already set)
+COPY zeroclaw/SKILL.toml /tmp/SKILL.toml.orig
+RUN sed 's|cd /root/develop/open-trade && ||g' /tmp/SKILL.toml.orig | \
+    sed 's|working_dir = ".*"|working_dir = "/opt/open-trade"|g' \
+    > /zeroclaw-data/workspace/skills/open-trade/SKILL.toml && \
+    rm /tmp/SKILL.toml.orig
+
+# Entrypoint script generates config.toml from env vars at startup
+COPY docker/zeroclaw-entrypoint.sh /usr/local/bin/zeroclaw-entrypoint.sh
+RUN chmod +x /usr/local/bin/zeroclaw-entrypoint.sh && \
+    chown -R 65534:65534 /zeroclaw-data
+
+# Set environment for CLI
+ENV PYTHONPATH=/opt/open-trade
+ENV ZEROCLAW_AGENT=1
+
+WORKDIR /zeroclaw-data
+USER 65534:65534
+EXPOSE 42617
+ENTRYPOINT ["zeroclaw-entrypoint.sh"]
+CMD ["daemon"]

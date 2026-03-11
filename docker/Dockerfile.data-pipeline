@@ -1,0 +1,45 @@
+# ===== Build Stage =====
+FROM python:3.11-slim AS builder
+
+WORKDIR /app
+
+# ta-lib C library is required for the ta-lib Python package
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc g++ make curl wget && \
+    wget -q https://github.com/ta-lib/ta-lib/releases/download/v0.6.4/ta-lib-0.6.4-src.tar.gz && \
+    tar -xzf ta-lib-0.6.4-src.tar.gz && \
+    cd ta-lib-0.6.4 && ./configure --prefix=/usr/local && make && make install && \
+    cd .. && rm -rf ta-lib-0.6.4* && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY data-pipeline/pyproject.toml ./data-pipeline/
+RUN pip install --no-cache-dir -e ./data-pipeline
+
+COPY config/ ./config/
+COPY data-pipeline/ ./data-pipeline/
+
+# ===== Production Stage =====
+FROM python:3.11-slim AS production
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl tini && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=builder /usr/local/lib /usr/local/lib
+COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /app /app
+
+ENV LD_LIBRARY_PATH=/usr/local/lib
+
+RUN groupadd -g 1001 appgroup && \
+    useradd -u 1001 -g appgroup -m appuser && \
+    chown -R appuser:appgroup /app
+
+USER appuser
+
+EXPOSE 8081
+
+ENTRYPOINT ["tini", "--"]
+CMD ["python", "-c", "import sys; sys.path.insert(0, 'data-pipeline'); from src.pipeline import main; main()"]

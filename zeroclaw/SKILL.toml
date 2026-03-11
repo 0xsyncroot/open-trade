@@ -1,0 +1,158 @@
+[skill]
+name = "open-trade"
+description = "Autonomous crypto futures trading on Binance - risk-adaptive leverage, multi-source sentiment analysis, technical analysis, and order execution via natural language"
+version = "0.1.0"
+author = "open-trade-team"
+tags = ["trading", "crypto", "binance", "futures", "autonomous", "sentiment", "technical-analysis"]
+
+[skill.requirements]
+runtime = "zeroclaw >= 0.1"
+python = ">= 3.11"
+
+[skill.config]
+working_dir = "/root/develop/open-trade"
+python_bin = "python3"
+
+# ============================================================
+# Market Data & Analysis Tools
+# ============================================================
+
+[[tools]]
+name = "ot_market_data"
+description = "Get current market data for a crypto symbol including price, 24h change, volume, bid/ask, and funding rate. Example: ot_market_data BTC/USDT"
+kind = "shell"
+command = "python3 -m trading_engine.cli market-data {symbol}"
+
+[tools.args]
+symbol = "Trading pair symbol (e.g., BTC/USDT, ETH/USDT)"
+
+[[tools]]
+name = "ot_analyze"
+description = "Run full technical analysis (20+ indicators): RSI, MACD, Bollinger Bands, Stochastic RSI, ADX, Ichimoku Cloud, Fibonacci, MFI, Williams %R, SuperTrend, Pivot Points, Support/Resistance, OBV, VWAP, ATR. Returns 8-signal scoring with confidence level."
+kind = "shell"
+command = "python3 -m trading_engine.cli analyze {symbol} --timeframe {timeframe}"
+
+[tools.args]
+symbol = "Trading pair symbol"
+timeframe = "Candlestick timeframe: 1m, 5m, 15m, 1h, 4h, 1d (default: 1h)"
+
+[[tools]]
+name = "ot_signal"
+description = "Get combined trading signal: technical analysis + sentiment + on-chain data. Returns LONG/SHORT/HOLD recommendation with risk-adaptive leverage calculation, signal strength (0-1), and reasoning. This is the primary decision tool."
+kind = "shell"
+command = "python3 -m trading_engine.cli signal {symbol} --timeframe {timeframe} --preset {preset}"
+
+[tools.args]
+symbol = "Trading pair symbol"
+timeframe = "Analysis timeframe (default: 1h)"
+preset = "Trading preset: scalp, swing, trend, sniper (default: swing)"
+
+# ============================================================
+# Order Execution Tools
+# ============================================================
+
+[[tools]]
+name = "ot_order"
+description = "Place a futures order on Binance. Runs pre-trade risk checks (position size, margin, correlation guard) before execution. Returns order ID and status."
+kind = "shell"
+command = "python3 -m trading_engine.cli order {symbol} --side {side} --quantity {quantity} --leverage {leverage} --stop-loss {stop_loss} --take-profit {take_profit}"
+
+[tools.args]
+symbol = "Trading pair (e.g., BTC/USDT)"
+side = "Position direction: long or short"
+quantity = "Order quantity in base currency"
+leverage = "Optional: override risk-adaptive leverage calculation"
+stop_loss = "Optional: stop-loss price"
+take_profit = "Optional: take-profit price"
+
+[[tools]]
+name = "ot_close"
+description = "Close an open futures position for a symbol. Places a reduceOnly market order to close the entire position. Returns realized PnL."
+kind = "shell"
+command = "python3 -m trading_engine.cli close {symbol} --side {side}"
+
+[tools.args]
+symbol = "Trading pair to close"
+side = "Optional: long or short (for hedge mode)"
+
+[[tools]]
+name = "ot_set_leverage"
+description = "Set leverage for a trading pair on Binance Futures."
+kind = "shell"
+command = "python3 -m trading_engine.cli set-leverage {symbol} {leverage}"
+
+[tools.args]
+symbol = "Trading pair (e.g., BTC/USDT)"
+leverage = "Leverage multiplier (integer, e.g., 5, 10, 20)"
+
+# ============================================================
+# Portfolio & Risk Management Tools
+# ============================================================
+
+[[tools]]
+name = "ot_positions"
+description = "List all open futures positions with: symbol, side, size, entry price, mark price, unrealized PnL, leverage, liquidation price, margin ratio. Critical for portfolio monitoring."
+kind = "shell"
+command = "python3 -m trading_engine.cli positions"
+
+[[tools]]
+name = "ot_balance"
+description = "Get account balance summary: total equity, available margin, used margin, unrealized PnL, margin ratio."
+kind = "shell"
+command = "python3 -m trading_engine.cli balance"
+
+[[tools]]
+name = "ot_risk_check"
+description = "Comprehensive portfolio risk analysis: total exposure, max drawdown, daily PnL, per-position liquidation distance, funding rate costs, correlation exposure. Use this before and after every trade."
+kind = "shell"
+command = "python3 -m trading_engine.cli risk-check"
+
+[[tools]]
+name = "ot_funding_rates"
+description = "Get current funding rates for tracked symbols. Positive = longs pay shorts, Negative = shorts pay longs. Important for holding cost decisions."
+kind = "shell"
+command = "python3 -m trading_engine.cli funding-rates --symbols {symbols}"
+
+[tools.args]
+symbols = "Comma-separated symbols (e.g., BTC/USDT,ETH/USDT). Default: top 10"
+
+# ============================================================
+# Strategy & Configuration Tools
+# ============================================================
+
+[[tools]]
+name = "ot_preset"
+description = "Show or apply a trading preset strategy. Presets: scalp (1m-5m, aggressive), swing (1h-4h, balanced), trend (4h-1d, conservative), sniper (event-driven, high-conviction). User can customize any preset parameter."
+kind = "shell"
+command = "python3 -m trading_engine.cli preset {preset_name} --customize {customize}"
+
+[tools.args]
+preset_name = "Preset name: scalp, swing, trend, sniper"
+customize = "Optional key=value overrides (e.g., max_leverage=10,symbols=BTC/USDT,ETH/USDT)"
+
+# ============================================================
+# Symbol Validation Tools
+# ============================================================
+
+[[tools]]
+name = "ot_validate_symbol"
+description = "Validate and normalize a trading symbol against Binance Futures. Returns whether the symbol is valid, its canonical form, and suggestions for close matches if invalid. Call this FIRST when receiving a user's symbol to ensure accuracy before calling other tools."
+kind = "shell"
+command = "python3 -m trading_engine.cli validate-symbol {symbol}"
+
+[tools.args]
+symbol = "Trading symbol to validate (e.g., BTC, BTCUSDT, BTC/USDT, sol)"
+
+# ============================================================
+# ZeroClaw Integration Tools
+# ============================================================
+
+[[tools]]
+name = "ot_ingest_sentiment"
+description = "Feed pre-fetched social/news text data into sentiment scoring pipeline. Use this AFTER gathering crypto discussions with your native web_search/web_fetch/http_request tools. Preferred over ot_sentiment for real data."
+kind = "shell"
+command = "python3 -m trading_engine.cli ingest-sentiment {symbol} --data {data}"
+
+[tools.args]
+symbol = "Trading pair symbol (e.g., BTC/USDT)"
+data = 'JSON object: {"source_name": ["text1", "text2", ...]} where source_name is twitter|telegram|reddit|news|onchain'

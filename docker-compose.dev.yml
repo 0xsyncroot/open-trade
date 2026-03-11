@@ -1,0 +1,97 @@
+version: "3.9"
+
+# Development overrides - use with:
+# docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  trading-engine:
+    build:
+      target: builder
+    command: uvicorn trading_engine.api.app:app --host 0.0.0.0 --port 8080 --reload
+    volumes:
+      - ./trading_engine:/app/trading_engine
+      - ./config:/app/config:ro
+    environment:
+      # --- inherited from base compose via ${} → .env ---
+      - OPENSEARCH_HOST=opensearch-node1
+      - OPENSEARCH_PORT=9200
+      - OPENSEARCH_USERNAME=${OPENSEARCH_USER:-admin}
+      - OPENSEARCH_PASSWORD=${OPENSEARCH_PASSWORD:-OpenTrade2025Secure}
+      - OPENSEARCH_USE_SSL=true
+      - OPENSEARCH_VERIFY_CERTS=false
+      - REDIS_URL=redis://redis:6379
+      - EXCHANGE_TESTNET=true
+      - EXCHANGE_API_KEY=${BINANCE_API_KEY:-}
+      - EXCHANGE_API_SECRET=${BINANCE_API_SECRET:-}
+      - JWT_SECRET=${JWT_SECRET:-dev-jwt-secret}
+      - AGENT_SERVICE_TOKEN=${AGENT_SERVICE_TOKEN:-dev-token}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET:-dev-webhook}
+      - ZEROCLAW_AGENT=${ZEROCLAW_AGENT:-0}
+      - TRADING_RISK_PER_TRADE_PCT=${TRADING_RISK_PER_TRADE_PCT:-2.0}
+      - TRADING_MAX_POSITION_SIZE_PCT=${TRADING_MAX_POSITION_SIZE_PCT:-10.0}
+      - TRADING_MAX_DRAWDOWN_PCT=${TRADING_MAX_DRAWDOWN_PCT:-15.0}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - CORS_ORIGINS=http://localhost:3000,http://ot-frontend:3000
+      - LOG_LEVEL=debug
+
+  data-pipeline:
+    build:
+      target: builder
+    command: python -c "import sys; sys.path.insert(0, 'data-pipeline'); from src.pipeline import main; main()"
+    volumes:
+      - ./data-pipeline:/app/data-pipeline
+      - ./config:/app/config:ro
+    environment:
+      - OPENSEARCH_HOST=opensearch-node1
+      - OPENSEARCH_PORT=9200
+      - OPENSEARCH_USERNAME=${OPENSEARCH_USER:-admin}
+      - OPENSEARCH_PASSWORD=${OPENSEARCH_PASSWORD:-OpenTrade2025Secure}
+      - OPENSEARCH_USE_SSL=true
+      - OPENSEARCH_VERIFY_CERTS=false
+      - REDIS_URL=redis://redis:6379
+      - LOG_LEVEL=debug
+
+  frontend:
+    build:
+      target: deps
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:8080
+        - NEXT_PUBLIC_WS_URL=ws://localhost:8080/ws
+    command: npm run dev
+    working_dir: /app
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
+      - NEXT_PUBLIC_WS_URL=ws://localhost:8080/ws
+
+  # Dev: ZeroClaw mounts source code for hot-reload of skill files
+  zeroclaw:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.zeroclaw
+    volumes:
+      - zeroclaw-data:/zeroclaw-data
+      - ./zeroclaw/SKILL.toml:/zeroclaw-data/workspace/skills/open-trade/SKILL.toml:ro
+      - ./zeroclaw/SKILL.md:/zeroclaw-data/workspace/skills/open-trade/SKILL.md:ro
+      - ./zeroclaw/IDENTITY.md:/zeroclaw-data/workspace/IDENTITY.md:ro
+      - ./zeroclaw/BOOTSTRAP.md:/zeroclaw-data/workspace/BOOTSTRAP.md:ro
+      - ./trading_engine:/opt/open-trade/trading_engine
+    environment:
+      - EXCHANGE_TESTNET=true
+      - RUST_LOG=zeroclaw=trace
+
+  # Dev: less memory for OpenSearch
+  opensearch-node1:
+    environment:
+      OPENSEARCH_JAVA_OPTS: -Xms256m -Xmx256m
+
+  # Disable node2 in dev
+  opensearch-node2:
+    profiles:
+      - production

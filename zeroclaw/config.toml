@@ -1,0 +1,99 @@
+# ZeroClaw Configuration for Open Trade Autonomous Trading Agent
+# Copy this to ~/.zeroclaw/config.toml and fill in your credentials
+
+[root]
+workspace_dir = "~/.zeroclaw/workspace"
+default_provider = "openrouter"
+default_model = "anthropic/claude-sonnet-4-20250514"
+default_temperature = 0.3  # Low temperature for trading decisions
+
+# ============================================================
+# LLM Provider Configuration
+# ============================================================
+
+[providers.openrouter]
+base_url = "https://openrouter.ai/api/v1"
+api_key = ""  # Your OpenRouter API key
+
+[providers.anthropic]
+api_key = ""  # Or use Anthropic directly
+
+# ============================================================
+# Telegram Channel (Primary Control Interface)
+# ============================================================
+
+[channels.telegram]
+enabled = true
+bot_token = ""  # Your Telegram bot token from @BotFather
+allowed_users = []  # Your Telegram user IDs (integers)
+# How to get your user ID: message @userinfobot on Telegram
+
+# ============================================================
+# Memory (Agent remembers user preferences and trade history)
+# ============================================================
+
+[memory]
+backend = "sqlite"
+dir = "~/.zeroclaw/workspace/memory"
+
+# ============================================================
+# Skills (Open Trade trading skill)
+# ============================================================
+
+[skillforge]
+enabled = false  # We install skills manually
+
+# ============================================================
+# Security
+# ============================================================
+
+[security]
+# Tool approval: allow trading tools without confirmation
+# WARNING: This enables autonomous trading. Review SKILL.md carefully.
+
+# ============================================================
+# Cron Jobs (Autonomous Trading Loop)
+# ============================================================
+# These are configured via the agent's cron_add tool at startup:
+#
+# Every 15 minutes: Market scan + trade execution
+# cron: */15 * * * *
+# prompt: "Run trading cycle: 1) ot_risk_check 2) For each tracked symbol: ot_signal 3) Execute top signals 4) Monitor positions 5) Report to Telegram"
+#
+# Every hour: Risk monitoring
+# cron: 0 * * * *
+# prompt: "Risk monitoring: 1) Check liquidation distances 2) Check funding rates 3) Circuit breaker check 4) Alert if needed"
+#
+# Daily at midnight UTC: P&L report
+# cron: 0 0 * * *
+# prompt: "Daily report: 1) Calculate daily P&L 2) Win/loss summary 3) Portfolio status 4) Send to Telegram"
+
+# ============================================================
+# Gateway (optional webhook API)
+# ============================================================
+
+[gateway]
+enabled = false
+port = 42617
+
+# ============================================================
+# Observability
+# ============================================================
+
+[observability]
+backend = "console"
+log_level = "info"
+
+# ============================================================
+# Tools Configuration
+# ============================================================
+
+[tools.http]
+enabled = true
+timeout_secs = 30
+
+[tools.browser]
+enabled = false  # Not needed for trading
+
+[tools.shell]
+enabled = true  # Required for Open Trade CLI tools

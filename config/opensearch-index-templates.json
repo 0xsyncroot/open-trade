@@ -1,0 +1,185 @@
+{
+  "index_templates": [
+    {
+      "name": "open-trade-trades-template",
+      "index_patterns": ["open-trade-trades-*"],
+      "template": {
+        "settings": {
+          "number_of_shards": 2,
+          "number_of_replicas": 1,
+          "refresh_interval": "1s",
+          "index.codec": "best_compression"
+        },
+        "mappings": {
+          "properties": {
+            "symbol": { "type": "keyword" },
+            "trade_id": { "type": "keyword" },
+            "price": { "type": "double" },
+            "quantity": { "type": "double" },
+            "quote_volume": { "type": "double" },
+            "side": { "type": "keyword" },
+            "timestamp": { "type": "date" },
+            "exchange": { "type": "keyword" }
+          }
+        }
+      }
+    },
+    {
+      "name": "open-trade-orderbook-template",
+      "index_patterns": ["open-trade-orderbook-*"],
+      "template": {
+        "settings": {
+          "number_of_shards": 2,
+          "number_of_replicas": 1,
+          "refresh_interval": "1s"
+        },
+        "mappings": {
+          "properties": {
+            "symbol": { "type": "keyword" },
+            "bids": { "type": "nested" },
+            "asks": { "type": "nested" },
+            "bid_ask_spread": { "type": "double" },
+            "timestamp": { "type": "date" },
+            "exchange": { "type": "keyword" }
+          }
+        }
+      }
+    },
+    {
+      "name": "open-trade-klines-template",
+      "index_patterns": ["open-trade-klines-*"],
+      "template": {
+        "settings": {
+          "number_of_shards": 2,
+          "number_of_replicas": 1,
+          "refresh_interval": "5s"
+        },
+        "mappings": {
+          "properties": {
+            "symbol": { "type": "keyword" },
+            "interval": { "type": "keyword" },
+            "open_time": { "type": "date" },
+            "close_time": { "type": "date" },
+            "open": { "type": "double" },
+            "high": { "type": "double" },
+            "low": { "type": "double" },
+            "close": { "type": "double" },
+            "volume": { "type": "double" },
+            "quote_volume": { "type": "double" },
+            "trades_count": { "type": "integer" },
+            "exchange": { "type": "keyword" }
+          }
+        }
+      }
+    },
+    {
+      "name": "open-trade-indicators-template",
+      "index_patterns": ["open-trade-indicators-*"],
+      "template": {
+        "settings": {
+          "number_of_shards": 2,
+          "number_of_replicas": 1,
+          "refresh_interval": "5s"
+        },
+        "mappings": {
+          "properties": {
+            "symbol": { "type": "keyword" },
+            "interval": { "type": "keyword" },
+            "timestamp": { "type": "date" },
+            "sma_7": { "type": "double" },
+            "sma_25": { "type": "double" },
+            "sma_99": { "type": "double" },
+            "ema_12": { "type": "double" },
+            "ema_26": { "type": "double" },
+            "rsi_14": { "type": "double" },
+            "macd": { "type": "double" },
+            "macd_signal": { "type": "double" },
+            "macd_histogram": { "type": "double" },
+            "bollinger_upper": { "type": "double" },
+            "bollinger_middle": { "type": "double" },
+            "bollinger_lower": { "type": "double" },
+            "atr_14": { "type": "double" },
+            "obv": { "type": "double" },
+            "vwap": { "type": "double" },
+            "exchange": { "type": "keyword" }
+          }
+        }
+      }
+    },
+    {
+      "name": "open-trade-tickers-template",
+      "index_patterns": ["open-trade-tickers-*"],
+      "template": {
+        "settings": {
+          "number_of_shards": 2,
+          "number_of_replicas": 1,
+          "refresh_interval": "1s"
+        },
+        "mappings": {
+          "properties": {
+            "symbol": { "type": "keyword" },
+            "price": { "type": "double" },
+            "volume_24h": { "type": "double" },
+            "price_change_24h": { "type": "double" },
+            "price_change_pct_24h": { "type": "double" },
+            "high_24h": { "type": "double" },
+            "low_24h": { "type": "double" },
+            "timestamp": { "type": "date" },
+            "exchange": { "type": "keyword" }
+          }
+        }
+      }
+    },
+    {
+      "name": "ot-agent-actions-template",
+      "index_patterns": ["ot-agent-actions-*"],
+      "template": {
+        "settings": {
+          "number_of_shards": 1,
+          "number_of_replicas": 1,
+          "refresh_interval": "5s",
+          "index.codec": "best_compression"
+        },
+        "mappings": {
+          "properties": {
+            "actionId": { "type": "keyword" },
+            "type": { "type": "keyword" },
+            "command": { "type": "keyword" },
+            "symbol": { "type": "keyword" },
+            "summary": { "type": "text" },
+            "params": { "type": "object", "enabled": false },
+            "result": { "type": "object", "enabled": false },
+            "status": { "type": "keyword" },
+            "error": { "type": "text" },
+            "durationMs": { "type": "integer" },
+            "timestamp": { "type": "date" }
+          }
+        }
+      }
+    },
+    {
+      "name": "ot-strategies-template",
+      "index_patterns": ["ot-strategies"],
+      "template": {
+        "settings": {
+          "number_of_shards": 1,
+          "number_of_replicas": 1,
+          "refresh_interval": "10s"
+        },
+        "mappings": {
+          "properties": {
+            "strategyId": { "type": "keyword" },
+            "name": { "type": "keyword" },
+            "description": { "type": "text" },
+            "symbols": { "type": "keyword" },
+            "parameters": { "type": "object", "enabled": false },
+            "status": { "type": "keyword" },
+            "enabled": { "type": "boolean" },
+            "createdAt": { "type": "date" },
+            "updatedAt": { "type": "date" }
+          }
+        }
+      }
+    }
+  ]
+}

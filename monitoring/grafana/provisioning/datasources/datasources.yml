@@ -1,0 +1,24 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+
+  - name: OpenSearch
+    type: grafana-opensearch-datasource
+    access: proxy
+    url: https://opensearch-node1:9200
+    basicAuth: true
+    basicAuthUser: admin
+    jsonData:
+      database: ""
+      flavor: opensearch
+      version: "2.17.0"
+      tlsSkipVerify: true
+    secureJsonData:
+      basicAuthPassword: OpenTrade2025Secure
+    editable: false

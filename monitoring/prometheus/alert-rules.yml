@@ -1,0 +1,95 @@
+groups:
+  - name: trading-engine-alerts
+    rules:
+      - alert: TradingEngineDown
+        expr: up{job="trading-engine"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Trading engine is down"
+          description: "Trading engine has been unreachable for more than 1 minute."
+
+      - alert: HighOrderLatency
+        expr: histogram_quantile(0.99, rate(order_execution_duration_seconds_bucket[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High order execution latency"
+          description: "P99 order execution latency is above 1 second for 5 minutes."
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP error rate"
+          description: "HTTP 5xx error rate is above 5% for 5 minutes."
+
+  - name: data-pipeline-alerts
+    rules:
+      - alert: DataPipelineDown
+        expr: up{job="data-pipeline"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Data pipeline is down"
+          description: "Data pipeline has been unreachable for more than 1 minute."
+
+      - alert: DataIngestionLag
+        expr: data_ingestion_lag_seconds > 30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Data ingestion lag is high"
+          description: "Market data ingestion lag exceeds 30 seconds."
+
+  - name: infrastructure-alerts
+    rules:
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is above 85%."
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage is above 80% for 10 minutes."
+
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis is down"
+
+      - alert: OpenSearchClusterRed
+        expr: opensearch_cluster_status{color="red"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "OpenSearch cluster status is RED"
+          description: "OpenSearch cluster health is red - data loss possible."
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk space is running low"
+          description: "Available disk space is below 15%."
