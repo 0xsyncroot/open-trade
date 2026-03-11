@@ -74,6 +74,11 @@ shell_env_passthrough = [
     "REDIS_URL"
 ]
 
+[agent]
+max_tool_iterations = 50
+max_history_messages = 100
+compact_context = true
+
 [browser]
 enabled = true
 backend = "agent_browser"
